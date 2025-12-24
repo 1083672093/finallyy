@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雨泪</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            touch-action: manipulation; 
+            overflow: hidden;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: block;
+        }
+
+        /* === 1. 背景层 (调整 z-index) === */
+        #bg-canvas {
+            z-index: 0;
+        }
+
+        /* === 2. 新增：静止雨滴层 === */
+        #static-drops-canvas {
+            z-index: 1; /* 放在背景之上，雨痕之下 */
+            pointer-events: none;
+        }
+
+        /* === 3. 雨痕层 (调整 z-index) === */
+        #rain-canvas {
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* === 4. 文字层 (调整 z-index) === */
+        #text-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3; /* 最上层 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto; 
+        }
+
+        .prose-container {
+            width: 90%;
+            max-width: 1200px;
+            height: 85vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between; 
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+        
+        .prose-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .prose-text {
+            color: #ffffff;
+            font-family: 'SimSun', '宋体', serif;
+            font-size: 17px;
+            line-height: 1.8;
+            letter-spacing: 2px;
+            text-align: justify;
+            opacity: 0.95;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+            margin: 0;
+            text-indent: 2em;
+        }
+
+        /* === 5. 水印层 === */
+        #title-layer {
+            position: absolute;
+            bottom: 20px;
+            right: 30px;
+            z-index: 5;
+            text-align: right;
+            pointer-events: none;
+        }
+
+        .mini-title {
+            font-family: 'SimSun', '宋体', serif;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 40px; 
+            font-weight: bold;
+            filter: url(#ballpoint-filter);
+        }
+
+        .svg-defs {
+            position: absolute;
+            width: 0;
+            height: 0;
+            overflow: hidden;
+        }
+
+        @media (max-width: 768px) {
+            .prose-container {
+                display: block;
+                height: 90%;
+                overflow-y: scroll;
+            }
+            .prose-text {
+                margin-bottom: 20px;
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <svg class="svg-defs">
+        <defs>
+            <filter id="ballpoint-filter" x="-20%" y="-20%" width="140%" height="140%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="3" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="displaced" />
+                <feComposite operator="in" in="displaced" in2="noise" result="textured" />
+            </filter>
+        </defs>
+    </svg>
+
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="static-drops-canvas"></canvas>
+    <canvas id="rain-canvas"></canvas>
+
+    <div id="text-layer">
+        <div class="prose-container">
+            <p class="prose-text">我常感叹人与人的关系如枯叶般易脆。</p>
+            <p class="prose-text">最开始靠近彼此的时候，有说不完的话。或许是今天的天气很好，或许是路上遇见一只小猫，这些无关紧要的小事都想分享给对方，似乎在彼此的生活里，多了一个自己可以碎碎念的位置。我经常会提前问好对方的生日，因为我认为，这样的联系应该是可以持续很久的，可是最终往往，在我计划的这些日子前都会停止联系。</p>
+            <p class="prose-text">不知道什么时候开始，没有缘由的，聊天框的气泡越来越少，回复变得简短，间隔变的漫长。再后来，就是停在某一句话上，谁也没有再开口。明明昨天还在分享，今天就只剩沉默。我想不明白，这种转变是怎么形成的，这个过程似乎都没有给我缓冲的空间，连一个明确的理由都没有。</p>
+            <p class="prose-text">我清楚，人这一生不过你来我往，停止联系是再正常不过的事情。但我的心里还是会流泪，如果是因为矛盾、吵架，我也许还能理解，但为什么偏偏是没有缘由的说了再见。曾经存在的亲密，交换过的情绪，对大家来说就这样容易被抹去。坦白说，我就是舍不得任何建立过联系的人。</p>
+            <p class="prose-text">我认为，关系的长短是和不舍有关的。如果两个人都觉得可惜，都不想让这段关系结束。就该会想办法靠近一点，再靠近一点。话少了也会主动找个话题。就算觉得有点尴尬，也会愿意先开口打破沉默。说白了，其实只是因为有一方根本没有不舍的感情，才会使关系走向沉默。</p>
+            <p class="prose-text">这种沉默对我这样容易不舍的人而言，是难熬的。我需要重新去适应没有对方消息的日子，要压抑和对方分享的欲望，我难受，难受那些没说出口的还想继续，难受自己的期待长久的感情停在了半路。对别人来说，关系就是阶段性的，某个阶段同行，下个阶段分开，是再自然不过的事。我却总狠不下这个心，我觉得太累，讨厌别人的狠心，也常恨自己的心软。</p>
+            <p class="prose-text">沉默还在继续，我一遍又一遍的告诉自己，人和人的缘分就是轻到一阵风就能吹散，连痕迹都留不下多少。</p>
+        </div>
+    </div>
+
+    <div id="title-layer">
+        <div class="mini-title">雨 泪</div>
+    </div>
+
+    <audio id="bgm" loop>
+        <source src="https://file.uhsea.com/2512/c635ab90323fc288f9dec657a956178fDS.mp3" type="audio/mpeg">
+    </audio>
+
+<script>
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    
+    // 新增：静止雨滴 Canvas
+    const staticDropsCanvas = document.getElementById('static-drops-canvas');
+    const staticDropsCtx = staticDropsCanvas.getContext('2d');
+
+    const rainCanvas = document.getElementById('rain-canvas');
+    const ctx = rainCanvas.getContext('2d');
+    const bgm = document.getElementById('bgm');
+
+    let width, height;
+    let curves = [];
+    let lastSpawnTime = 0;
+    let nextSpawnInterval = 0;
+    
+    // 存储静止雨滴的数据
+    let staticDrops = [];
+
+    init();
+
+    function init() {
+        resize();
+        window.addEventListener('resize', resize);
+        
+        window.addEventListener('dblclick', () => {
+            ctx.clearRect(0, 0, width, height);
+            curves = [];
+            // 双击也可以刷新静止雨滴
+            initStaticDrops(); 
+            drawStaticDrops();
+        });
+
+        window.addEventListener('click', () => {
+            if (bgm.paused) {
+                bgm.play().catch(e => console.log(e));
+            }
+        });
+        
+        requestAnimationFrame(animate);
+    }
+
+    // === 初始化静止雨滴数据 ===
+    function initStaticDrops() {
+        staticDrops = [];
+        // 雨滴数量随屏幕面积调整，这里大概是一个基数
+        const numDrops = Math.floor(width * height / 5000); 
+        for (let i = 0; i < numDrops; i++) {
+            staticDrops.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                // 半径在 1px 到 3.5px 之间随机
+                radius: Math.random() * 2.5 + 1, 
+                // 透明度随机，增加层次感
+                alpha: Math.random() * 0.4 + 0.1
+            });
+        }
+    }
+
+    // === 绘制静止雨滴 ===
+    function drawStaticDrops() {
+        staticDropsCtx.clearRect(0, 0, width, height);
+        
+        staticDrops.forEach(drop => {
+            staticDropsCtx.beginPath();
+            staticDropsCtx.arc(drop.x, drop.y, drop.radius, 0, Math.PI * 2);
+            
+            // 使用径向渐变模拟水珠的光泽感
+            const gradient = staticDropsCtx.createRadialGradient(
+                drop.x, drop.y, 0, 
+                drop.x, drop.y, drop.radius
+            );
+            // 中心稍微亮一点，边缘透明度低一点，模拟光照和折射
+            gradient.addColorStop(0, `rgba(255, 255, 255, ${drop.alpha + 0.2})`);
+            gradient.addColorStop(1, `rgba(200, 220, 255, ${drop.alpha})`);
+            
+            staticDropsCtx.fillStyle = gradient;
+            staticDropsCtx.fill();
+        });
+    }
+
+    function renderBackground() {
+        bgCtx.fillStyle = '#3977CA';
+        bgCtx.fillRect(0, 0, width, height);
+
+        bgCtx.save();
+        
+        const gradient = bgCtx.createLinearGradient(0, 0, width, height);
+        gradient.addColorStop(0, 'rgba(255, 255, 255, 0.15)');
+        gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        bgCtx.fillStyle = gradient;
+        bgCtx.fillRect(0, 0, width, height);
+
+        bgCtx.filter = 'blur(50px)'; 
+        for (let i = 0; i < 5; i++) {
+            bgCtx.beginPath();
+            const x = Math.random() * width;
+            const y = Math.random() * height;
+            const r = Math.random() * 200 + 100;
+            bgCtx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+            bgCtx.arc(x, y, r, 0, Math.PI * 2);
+            bgCtx.fill();
+        }
+        bgCtx.restore(); 
+
+        const imageData = bgCtx.getImageData(0, 0, width, height);
+        const data = imageData.data;
+        
+        for (let i = 0; i < data.length; i += 4) {
+            const noise = (Math.random() - 0.5) * 45; 
+            data[i] += noise;
+            data[i+1] += noise;
+            data[i+2] += noise;
+        }
+        bgCtx.putImageData(imageData, 0, 0);
+    }
+
+    function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        
+        // 设置所有 Canvas 的尺寸
+        bgCanvas.width = width;
+        bgCanvas.height = height;
+        staticDropsCanvas.width = width;
+        staticDropsCanvas.height = height;
+        rainCanvas.width = width;
+        rainCanvas.height = height;
+
+        // 重绘背景
+        renderBackground();
+        // 重置并绘制静止雨滴
+        initStaticDrops();
+        drawStaticDrops();
+    }
+
+    class Curve {
+        constructor() {
+            this.x = Math.random() * width;
+            this.y = 0;
+            this.lineWidth = Math.random() * (12 - 8) + 8;
+            this.isDead = false;
+        }
+
+        update() {
+            if (this.y > height + 20) {
+                this.isDead = true;
+                return;
+            }
+
+            const prevX = this.x;
+            const prevY = this.y;
+
+            this.y += 2; 
+            this.x += (Math.random() * 2) - 1;
+
+            ctx.beginPath();
+            ctx.moveTo(prevX, prevY);
+            ctx.lineTo(this.x, this.y);
+            
+            ctx.lineWidth = this.lineWidth;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            ctx.strokeStyle = '#125AC6'; 
+            
+            ctx.globalAlpha = 0.9; 
+            ctx.stroke();
+            ctx.globalAlpha = 1.0;
+        }
+    }
+
+    function animate(timestamp) {
+        if (!lastSpawnTime) lastSpawnTime = timestamp;
+        
+        if (timestamp - lastSpawnTime > nextSpawnInterval) {
+            curves.push(new Curve());
+            lastSpawnTime = timestamp;
+            nextSpawnInterval = Math.random() * (800 - 400) + 400;
+        }
+
+        for (let i = curves.length - 1; i >= 0; i--) {
+            const curve = curves[i];
+            curve.update();
+            if (curve.isDead) {
+                curves.splice(i, 1);
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+</script>
+</body>
+</html>
